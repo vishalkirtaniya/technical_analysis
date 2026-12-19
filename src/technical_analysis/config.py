@@ -11,5 +11,8 @@ class Settings(BaseSettings):
     commission: float = 0.001
     history_years: int = 5
 
+    history_years: int = 5
+    holdout_days: int = 5  # last N candles reserved for validation
+
 
 settings = Settings()
