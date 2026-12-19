@@ -14,5 +14,8 @@ class Settings(BaseSettings):
     history_years: int = 5
     holdout_days: int = 5  # last N candles reserved for validation
 
+    risk_free_rate: float = 0.06  # annual, used in Sharpe
+    min_week_return: float = 0.0  # validation passes if holdout return >= this
+
 
 settings = Settings()
