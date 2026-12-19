@@ -6,7 +6,11 @@ class BaseStrategy(bt.Strategy):
     +1 (be long), -1 (be flat) or 0 (do nothing).
 
     Orders execute at the next bar's open, so there is no lookahead bias.
+    `trade_from` (a date) disables ordering before that date: used by paper
+    trading so indicators warm up on history but the account starts flat.
     """
+
+    params = dict(trade_from=None)  # Backtrader merges this with subclass params
 
     def __init__(self):
         self.order = None
@@ -17,9 +21,10 @@ class BaseStrategy(bt.Strategy):
         raise NotImplementedError
 
     def next(self):
-        # Mark-to-market portfolio value at each bar's close
         self.value_log.append((self.data.datetime.datetime(0), self.broker.getvalue()))
         if self.order:
+            return
+        if self.p.trade_from and self.data.datetime.date(0) < self.p.trade_from:
             return
         sig = self.decide()
         if sig > 0 and not self.position:

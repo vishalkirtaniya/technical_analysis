@@ -17,5 +17,9 @@ class Settings(BaseSettings):
     risk_free_rate: float = 0.06  # annual, used in Sharpe
     min_week_return: float = 0.0  # validation passes if holdout return >= this
 
+    paper_capital: float = 100_000.0  # per account
+    paper_min_sharpe: float = 0.5
+    paper_top_k_per_stock: int = 3  # best K strategies per stock go live
+
 
 settings = Settings()
