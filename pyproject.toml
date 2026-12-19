@@ -1,0 +1,27 @@
+[project]
+name = "technical-analysis"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "backtrader>=1.9.78.123",
+    "pandas>=3.1.2",
+    "pydantic-settings>=2.16.4",
+    "supabase>=2.34.3",
+    "tenacity>=9.2.1",
+    "yfinance>=1.9.0",
+]
+
+[project.scripts]
+technical-analysis = "technical_analysis:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
