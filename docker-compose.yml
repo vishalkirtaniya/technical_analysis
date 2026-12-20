@@ -1,0 +1,59 @@
+# Usage:
+#   cp .env.example .env            # fill in the Supabase values
+#   docker compose up -d --build    # starts the dashboard and the daily scheduler
+#
+# One-off pipeline commands (use the "tools" profile):
+#   docker compose run --rm tools python -m algo_backtester.ingestion.run
+#   docker compose run --rm tools python -m algo_backtester.engine.run
+#   docker compose run --rm tools python -m algo_backtester.engine.evaluate_run
+#   docker compose run --rm tools python -m algo_backtester.paper.enroll
+
+x-backend: &backend
+  build:
+    context: .
+    target: runtime
+  image: algo-backtester-backend
+  env_file: .env # SUPABASE_URL, SUPABASE_SERVICE_KEY
+  environment:
+    TZ: Asia/Kolkata
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  # Frontend: reads Supabase with the public anon key only (never the service key)
+  dashboard:
+    build:
+      context: ./dashboard
+      target: runner
+    image: algo-backtester-dashboard
+    restart: unless-stopped
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "${DASHBOARD_PORT:-3000}:3000"
+    environment:
+      SUPABASE_URL: ${SUPABASE_URL:?set SUPABASE_URL in .env}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:?set SUPABASE_ANON_KEY in .env}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/_next/static/').then(()=>process.exit(0)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Backend: after the market closes (weekdays), ingest new candles then run paper trading
+  scheduler:
+    <<: *backend
+    restart: unless-stopped
+    command: ["python", "-m", "algo_backtester.scheduler"]
+    environment:
+      TZ: Asia/Kolkata
+      RUN_AT: ${RUN_AT:-16:30} # IST; the NSE closes at 15:30
+      RUN_ON_START: ${RUN_ON_START:-false}
+
+  # Backend, on demand: backfill, grid search, validation, enrollment (see usage above)
+  tools:
+    <<: *backend
+    profiles: ["tools"]
