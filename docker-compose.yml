@@ -3,16 +3,18 @@
 #   docker compose up -d --build    # starts the dashboard and the daily scheduler
 #
 # One-off pipeline commands (use the "tools" profile):
-#   docker compose run --rm tools python -m algo_backtester.ingestion.run
-#   docker compose run --rm tools python -m algo_backtester.engine.run
-#   docker compose run --rm tools python -m algo_backtester.engine.evaluate_run
-#   docker compose run --rm tools python -m algo_backtester.paper.enroll
+#   docker compose run --rm tools python -m technical_analysis.ingestion.run
+#   docker compose run --rm tools python -m technical_analysis.engine.run
+#   docker compose run --rm tools python -m technical_analysis.engine.evaluate_run
+#   docker compose run --rm tools python -m technical_analysis.paper.enroll
+
+name: technical_analysis
 
 x-backend: &backend
   build:
     context: .
     target: runtime
-  image: algo-backtester-backend
+  image: technical-analysis-backend
   env_file: .env # SUPABASE_URL, SUPABASE_SERVICE_KEY
   environment:
     TZ: Asia/Kolkata
@@ -26,7 +28,7 @@ services:
     build:
       context: ./dashboard
       target: runner
-    image: algo-backtester-dashboard
+    image: technical-analysis-dashboard
     restart: unless-stopped
     init: true
     cap_drop: [ALL]
@@ -69,7 +71,7 @@ services:
   scheduler:
     <<: *backend
     restart: unless-stopped
-    command: ["python", "-m", "algo_backtester.scheduler"]
+    command: ["python", "-m", "technical_analysis.scheduler"]
     environment:
       TZ: Asia/Kolkata
       RUN_AT: ${RUN_AT:-16:30} # IST; the NSE closes at 15:30

@@ -1,4 +1,4 @@
-# Algo Backtester
+# Technical Analysis
 
 Technical analysis platform with two sides:
 
@@ -38,37 +38,37 @@ In the Supabase SQL editor, run in order:
 
 ```bash
 # 1. Load Nifty 50 history (safe to re-run; upserts)
-uv run python -m algo_backtester.ingestion.run
+uv run python -m technical_analysis.ingestion.run
 
 # 2. Check all strategies on one stock and get a time estimate
-uv run python -m algo_backtester.engine.check_strategies RELIANCE
+uv run python -m technical_analysis.engine.check_strategies RELIANCE
 
 # 3. Grid search (resumable; skips finished strategy x stock pairs)
-uv run python -m algo_backtester.engine.run --symbols RELIANCE --strategies sma_cross   # time one job first
-uv run python -m algo_backtester.engine.run
+uv run python -m technical_analysis.engine.run --symbols RELIANCE --strategies sma_cross   # time one job first
+uv run python -m technical_analysis.engine.run
 
 # 4. Holdout validation + metrics for every best parameter set
-uv run python -m algo_backtester.engine.evaluate_run
+uv run python -m technical_analysis.engine.evaluate_run
 
 # 5. Enroll paper accounts (start date = today, IST)
-uv run python -m algo_backtester.paper.enroll
+uv run python -m technical_analysis.paper.enroll
 
 # 6. Daily routine, after the market closes (15:30 IST)
-uv run python -m algo_backtester.ingestion.run
-uv run python -m algo_backtester.paper.run
+uv run python -m technical_analysis.ingestion.run
+uv run python -m technical_analysis.paper.run
 ```
 
 Cron example (16:30 IST = 11:00 UTC):
 
 ```
-0 11 * * 1-5 cd /path/algo-backtester && uv run python -m algo_backtester.ingestion.run && uv run python -m algo_backtester.paper.run
+0 11 * * 1-5 cd /path/technical-analysis && uv run python -m technical_analysis.ingestion.run && uv run python -m technical_analysis.paper.run
 ```
 
 Backdated dry run of paper trading, then reset before going live:
 
 ```bash
-uv run python -m algo_backtester.paper.enroll --start 2026-12-01
-uv run python -m algo_backtester.paper.run
+uv run python -m technical_analysis.paper.enroll --start 2026-12-01
+uv run python -m technical_analysis.paper.run
 ```
 
 ```sql
@@ -95,7 +95,7 @@ docker compose logs scheduler   # shows the next scheduled run (weekdays 16:30 I
 - `dashboard`: Next.js, reachable only on 127.0.0.1:3000.
 - `caddy`: public HTTPS for `DASHBOARD_DOMAIN` (automatic Let's Encrypt certificate, no login). Point an A record for the domain at the server and open ports 80 and 443 (also 443/udp).
 - `scheduler`: weekdays 16:30 IST it ingests new candles, then runs paper trading.
-- `tools`: one-off commands, e.g. `docker compose run --rm tools python -m algo_backtester.engine.run`.
+- `tools`: one-off commands, e.g. `docker compose run --rm tools python -m technical_analysis.engine.run`.
 
 The dashboard caches page data for 5 minutes (`CACHE_SECONDS`) so public traffic does not hit Supabase on every view.
 

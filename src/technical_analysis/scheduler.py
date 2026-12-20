@@ -21,8 +21,8 @@ log = logging.getLogger("scheduler")
 
 IST = ZoneInfo("Asia/Kolkata")
 STEPS = [
-    ("ingestion", ["-m", "algo_backtester.ingestion.run"]),
-    ("paper trading", ["-m", "algo_backtester.paper.run"]),
+    ("ingestion", ["-m", "technical_analysis.ingestion.run"]),
+    ("paper trading", ["-m", "technical_analysis.paper.run"]),
 ]
 
 

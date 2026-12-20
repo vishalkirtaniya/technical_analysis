@@ -1,27 +1,28 @@
 [project]
 name = "technical-analysis"
 version = "0.1.0"
-description = "Add your description here"
+description = "Backtesting and paper trading on Nifty 50 with yfinance, Backtrader and Supabase"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "backtrader>=1.9.78.123",
-    "pandas>=3.1.2",
-    "pydantic-settings>=2.16.4",
-    "supabase>=2.34.3",
-    "tenacity>=9.2.1",
-    "yfinance>=1.9.0",
+    "pandas>=2.2",
+    "pydantic-settings>=2.6",
+    "supabase>=2.10",
+    "tenacity>=9.0",
+    "tzdata>=2026.6",
+    "yfinance>=0.2.50",
 ]
-
-[project.scripts]
-technical-analysis = "algo_trader:main"
-
-[build-system]
-requires = ["uv_build>=0.14.0,<0.15.0"]
-build-backend = "uv_build"
 
 [dependency-groups]
-dev = [
-    "pytest>=9.2.0",
-    "ruff>=0.17.8",
-]
+dev = ["pytest>=8.0", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/technical_analysis"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
