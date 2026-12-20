@@ -1,9 +1,15 @@
+import { CACHE_MS, ttlCache } from "./cache";
 import { supabase } from "./supabase";
 import type { Fill, Holding, Signal, StrategyRow, Totals } from "./types";
 
-type Page = PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>;
+type Page = PromiseLike<{
+  data: unknown[] | null;
+  error: { message: string } | null;
+}>;
 
-async function paged<T>(page: (from: number, to: number) => Page): Promise<T[]> {
+async function paged<T>(
+  page: (from: number, to: number) => Page,
+): Promise<T[]> {
   const size = 1000;
   const out: T[] = [];
   for (let from = 0; ; from += size) {
@@ -19,7 +25,10 @@ type One<T> = T | T[] | null;
 const one = <T>(x: One<T> | undefined): T | null =>
   Array.isArray(x) ? (x[0] ?? null) : (x ?? null);
 
-type AccountRef = { strategies: One<{ name: string }>; stocks: One<{ symbol: string }> };
+type AccountRef = {
+  strategies: One<{ name: string }>;
+  stocks: One<{ symbol: string }>;
+};
 const who = (ref: One<AccountRef>) => {
   const a = one(ref);
   return {
@@ -30,23 +39,47 @@ const who = (ref: One<AccountRef>) => {
 
 const ACCOUNT_EMBED = "paper_accounts(strategies(name),stocks(symbol))";
 
-type TradeRaw = { side: "buy" | "sell"; price: number; qty: number; paper_accounts: One<AccountRef> };
-type SignalRaw = { side: "buy" | "sell"; ref_price: number; paper_accounts: One<AccountRef> };
+type TradeRaw = {
+  side: "buy" | "sell";
+  price: number;
+  qty: number;
+  paper_accounts: One<AccountRef>;
+};
+type SignalRaw = {
+  side: "buy" | "sell";
+  ref_price: number;
+  paper_accounts: One<AccountRef>;
+};
 
-export async function getOverview() {
+async function fetchOverview() {
   const latest = await supabase
-    .from("paper_equity").select("d").order("d", { ascending: false }).limit(1);
+    .from("paper_equity")
+    .select("d")
+    .order("d", { ascending: false })
+    .limit(1);
   if (latest.error) throw new Error(latest.error.message);
   const asOf = latest.data?.[0]?.d as string | undefined;
   if (!asOf) return null;
 
   const [holdings, totals, tradesRes, signalsRes] = await Promise.all([
     paged<Holding>((a, b) =>
-      supabase.from("paper_latest").select("*").order("account_id").range(a, b)),
+      supabase.from("paper_latest").select("*").order("account_id").range(a, b),
+    ),
     paged<Totals>((a, b) =>
-      supabase.from("paper_daily_total").select("d,equity,capital,accounts").order("d").range(a, b)),
-    supabase.from("paper_trades").select(`side,price,qty,${ACCOUNT_EMBED}`).eq("trade_date", asOf),
-    supabase.from("signals").select(`side,ref_price,${ACCOUNT_EMBED}`).eq("signal_date", asOf),
+      supabase
+        .from("paper_daily_total")
+        .select("d,equity,capital,accounts")
+        .order("d")
+        .range(a, b),
+    ),
+    supabase
+      .from("paper_trades")
+      .select(`side,price,qty,${ACCOUNT_EMBED}`)
+      .eq("trade_date", asOf),
+    supabase
+      .from("signals")
+      .select(`side,ref_price,${ACCOUNT_EMBED}`)
+      .eq("signal_date", asOf),
   ]);
   if (tradesRes.error) throw new Error(tradesRes.error.message);
   if (signalsRes.error) throw new Error(signalsRes.error.message);
@@ -55,18 +88,32 @@ export async function getOverview() {
     a.symbol.localeCompare(b.symbol);
 
   const fills: Fill[] = ((tradesRes.data ?? []) as unknown as TradeRaw[])
-    .map((t) => ({ ...who(t.paper_accounts), side: t.side, price: t.price, qty: t.qty }))
+    .map((t) => ({
+      ...who(t.paper_accounts),
+      side: t.side,
+      price: t.price,
+      qty: t.qty,
+    }))
     .sort(bySymbol);
 
   const signals: Signal[] = ((signalsRes.data ?? []) as unknown as SignalRaw[])
-    .map((s) => ({ ...who(s.paper_accounts), side: s.side, ref_price: s.ref_price }))
+    .map((s) => ({
+      ...who(s.paper_accounts),
+      side: s.side,
+      ref_price: s.ref_price,
+    }))
     .sort(bySymbol);
 
   return { asOf, holdings, totals, fills, signals };
 }
 
+export const getOverview = ttlCache(fetchOverview, CACHE_MS);
+
 export function rollup(holdings: Holding[], key: (h: Holding) => string) {
-  const m = new Map<string, { equity: number; invested: number; cash: number }>();
+  const m = new Map<
+    string,
+    { equity: number; invested: number; cash: number }
+  >();
   for (const h of holdings) {
     const cur = m.get(key(h)) ?? { equity: 0, invested: 0, cash: 0 };
     cur.equity += h.equity;
@@ -80,9 +127,14 @@ export function rollup(holdings: Holding[], key: (h: Holding) => string) {
 }
 
 type Metrics = {
-  sharpe: number | null; cagr: number | null; max_drawdown: number | null;
-  win_rate: number | null; profit_factor: number | null; total_return: number | null;
-  buy_hold_return: number | null; num_trades: number | null;
+  sharpe: number | null;
+  cagr: number | null;
+  max_drawdown: number | null;
+  win_rate: number | null;
+  profit_factor: number | null;
+  total_return: number | null;
+  buy_hold_return: number | null;
+  num_trades: number | null;
 };
 type BestRaw = {
   id: number;
@@ -93,7 +145,7 @@ type BestRaw = {
   validation_results: One<{ passed: boolean; week_return: number | null }>;
 };
 
-export async function getStrategyRows(): Promise<StrategyRow[]> {
+async function fetchStrategyRows(): Promise<StrategyRow[]> {
   const raw = await paged<BestRaw>((a, b) =>
     supabase
       .from("best_params")
@@ -123,6 +175,8 @@ export async function getStrategyRows(): Promise<StrategyRow[]> {
     ];
   });
 }
+
+export const getStrategyRows = ttlCache(fetchStrategyRows, CACHE_MS);
 
 export function avg(values: (number | null)[]): number {
   const xs = values.filter((x): x is number => x != null);

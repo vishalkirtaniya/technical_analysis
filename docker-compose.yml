@@ -32,16 +32,38 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     ports:
-      - "${DASHBOARD_PORT:-3000}:3000"
+      - "127.0.0.1:${DASHBOARD_PORT:-3000}:3000" # local only; the public way in is Caddy below
     environment:
       SUPABASE_URL: ${SUPABASE_URL:?set SUPABASE_URL in .env}
       SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:?set SUPABASE_ANON_KEY in .env}
+      CACHE_SECONDS: ${CACHE_SECONDS:-300} # how long page data is cached (data changes daily)
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/_next/static/').then(()=>process.exit(0)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
+
+  # Public HTTPS in front of the dashboard, no login (ports 80/443 must be open on the server)
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      dashboard:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DASHBOARD_DOMAIN: ${DASHBOARD_DOMAIN:?set DASHBOARD_DOMAIN in .env, e.g. dashboard.example.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # keeps the certificates across restarts
+      - caddy_config:/config
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
 
   # Backend: after the market closes (weekdays), ingest new candles then run paper trading
   scheduler:
@@ -57,3 +79,7 @@ services:
   tools:
     <<: *backend
     profiles: ["tools"]
+
+volumes:
+  caddy_data:
+  caddy_config:

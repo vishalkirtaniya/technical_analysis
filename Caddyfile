@@ -1,0 +1,15 @@
+# Public HTTPS front door for the dashboard (no login). Caddy requests and renews the
+# Let's Encrypt certificate for $DASHBOARD_DOMAIN automatically; ports 80 and 443 must be open.
+{$DASHBOARD_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy dashboard:3000
+}
