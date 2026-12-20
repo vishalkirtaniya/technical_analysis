@@ -40,4 +40,4 @@ COPY --from=builder /opt/venv /opt/venv
 USER app
 WORKDIR /home/app
 
-CMD ["python", "-m", "technical_analysis.scheduler"]
+CMD ["python", "-m", "algo_trader.scheduler"]
